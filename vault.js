@@ -74,8 +74,8 @@ export const vault = name => {
   };
 
   /* ask Face ID or fingerprint for its secret; the phone gives the same one each time */
-  const ask = async ({ id, salt }) => {
-    const c = await navigator.credentials.get({ publicKey: { challenge: rnd(32), userVerification: 'required', timeout: 60000, allowCredentials: [{ type: 'public-key', id, transports: ['internal'] }], extensions: { prf: { eval: { first: salt } } } } });
+  const ask = async ({ id, salt }, signal) => {
+    const c = await navigator.credentials.get({ signal, publicKey: { challenge: rnd(32), userVerification: 'required', timeout: 60000, allowCredentials: [{ type: 'public-key', id, transports: ['internal'] }], extensions: { prf: { eval: { first: salt } } } } });
     return c.getClientExtensionResults().prf?.results?.first;
   };
   const told = e => e.code && typeof e.code == 'string' ? e : fail(e.name == 'NotAllowedError' || e.name == 'AbortError' ? 'cancel' : 'fail', { why: e.name });
@@ -117,10 +117,10 @@ export const vault = name => {
       await put('lock', { ...L, bio: { ...half, ...box } }); half = null;
     },
     async dropBio() { half = null; const L = await get('lock'); await put('lock', { ...L, bio: null }) },
-    async openBio(check) {
+    async openBio(check, signal) {
       const L = await get('lock'); if (!L?.bio) throw fail('nobio');
       let raw;
-      try { const out = await ask(L.bio); if (!out) throw fail('noprf'); raw = await unseal(await bioKey(out), L.bio, 'bio') } catch (e) { throw told(e) }
+      try { const out = await ask(L.bio, signal); if (!out) throw fail('noprf'); raw = await unseal(await bioKey(out), L.bio, 'bio') } catch (e) { throw told(e) }
       if (L.tries || L.until) await put('lock', { ...L, tries: 0, until: 0 });
       return check ? true : read(await mainKey(raw));
     },

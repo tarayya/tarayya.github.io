@@ -321,14 +321,18 @@ const LKT={bio:['Welcome back','Your records are locked.'],pin:['Welcome back','
 const lkDraw=(focus='#lkt')=>{const[t,d]=LKT[lkMode],keys=['pin','new','again','cur'].includes(lkMode),em=`<svg class="em" viewBox="0 0 24 24" aria-hidden="true"><path d="${BIO=='Face ID'?FACE:PRINT}"/></svg>`,alt=(a,v,n)=>`<button class="alt" data-a="${a}" data-v="${v}">${n}</button>`;
 $('lock').innerHTML=`<div class="brand"><b>Tarayya</b><span>Your money, in partnership</span></div><div class="hd"><h2 id="lkt" tabindex="-1">${t}</h2><p role="status" id="lkm">${lkMsg||d}</p></div><div class="mid">${lkMode=='bio'?em+`<button class="bio" data-a="bio">Unlock with ${BIO}</button>`+alt('lkm','pin','Use PIN instead'):
 lkMode=='offer'?em+`<button class="bio" data-a="bioon">Turn on ${BIO}</button>`+alt('lkskip','','Not now'):
-lkMode=='lost'?`<p>${bio.on?`Unlock with ${BIO}, then choose a new PIN in Settings.`:'You can erase this phone’s records, set it up again and connect Google Drive. Everything you had synced comes back. Anything not synced is lost.'}</p>${bio.on?`<button class="bio" data-a="lkm" data-v="bio">Go to ${BIO}</button>`:''}${alt('lkm','pin','Try the PIN again')}${alt('lkwipe','','Erase this phone’s records')}`:''}
-${keys?`<div class="dots" role="img" aria-label="${pin.length} of ${PIN_LEN} digits entered">${Array.from({length:PIN_LEN},(_,i)=>`<i class="${i<pin.length?'f':''}"></i>`).join('')}</div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-a="key" data-v="${k}">${k}</button>`).join('')}<span></span><button data-a="key" data-v="0">0</button><button class="del" data-a="key" data-v="x">Delete</button></div>${['pin','cur'].includes(lkMode)&&bio.on?alt(lkMode=='cur'?'curbio':'lkm','bio',`Use ${BIO}`):''}${lkMode=='pin'?alt('lkm','lost','Forgot your PIN?'):''}${lkBack?alt('lkback','','Cancel'):''}`:''}</div>`;$('lock').querySelector(focus)?.focus({preventScroll:true})};
+lkMode=='lost'?`<p>${bio.on?`Unlock with ${BIO}, then choose a new PIN in Settings.`:'You can erase this phone’s records, set it up again and connect Google Drive. Everything you had synced comes back. Anything not synced is lost.'}</p>${bio.on?`<button class="bio" data-a="bio">Unlock with ${BIO}</button>`:''}${alt('lkm','pin','Try the PIN again')}${alt('lkwipe','','Erase this phone’s records')}`:''}
+${keys?`<div class="dots" role="img" aria-label="${pin.length} of ${PIN_LEN} digits entered">${Array.from({length:PIN_LEN},(_,i)=>`<i class="${i<pin.length?'f':''}"></i>`).join('')}</div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-a="key" data-v="${k}">${k}</button>`).join('')}<span></span><button data-a="key" data-v="0">0</button><button class="del" data-a="key" data-v="x">Delete</button></div>${['pin','cur'].includes(lkMode)&&bio.on?alt(lkMode=='cur'?'curbio':'bio','',`Use ${BIO}`):''}${lkMode=='pin'?alt('lkm','lost','Forgot your PIN?'):''}${lkBack?alt('lkback','','Cancel'):''}`:''}</div>`;$('lock').querySelector(focus)?.focus({preventScroll:true})};
 const lkInert=v=>[...$('phone').children].forEach(e=>{if(e.id!='lock')e.inert=v});
 const lkShow=(mode,msg='')=>{clearTimeout(lkT);pin='';lkMode=mode;lkMsg=msg;lkOn=1;$('lock').className='on';lkInert(true);lkDraw()};
 const lkHide=()=>{lkOn=0;pin=pin1='';lkMsg='';lkDone=lkBack=null;clearTimeout(lkT);$('lock').className='';$('lock').innerHTML='';lkInert(false);if($('shade').classList.contains('on')){$('view').inert=$('nav').inert=true;$('sht')?.focus({preventScroll:true})}else $('view').focus({preventScroll:true})};
 /* locking takes the records out of memory and off the screen. If the last change could not be saved, it stays in memory. */
 const guard=async()=>{if(lkOn||!W)return;const s=store();unpop();const back=bio.on?'bio':'pin';lkShow(back);await s;if(!bad){W=S=F=X=hold=here=undo=opener=null;Y={};P=['',''];G={};$('shade').classList.remove('on');$('toast').classList.remove('on');['view','nav','sheet','pop'].forEach(i=>{$(i).innerHTML=''});$('toast').firstChild.textContent='';V0.lock()}};
 const enter=d=>{if(d.W&&!W){({W,X,Y,F,hold}=d);G=d.G||{dev:newDev()};Y=Y||{};P=W.names;useSetup();const m=mo(today());if(!F&&W.o<2&&W.seen!=today()){const u=W.U[W.o];if(u.tab=='month'&&m>=0)u.m=Math.min(m,u.B.length-1);W.seen=today()}}lkHide();draw(1);wake();if(F){if($('sheet').innerHTML&&$('shade').classList.contains('on'))return;form()}};
+/* Face ID or fingerprint starts by itself when the app opens or comes back. If the phone won't allow that, or it is closed, the button is still there. */
+let lkAuto=null;
+const autoBio=()=>{if(!lkOn||lkMode!='bio'||lkBusy||lkAuto||document.hidden)return;const c=new AbortController,me={stop:()=>c.abort()};lkAuto=me;me.done=(async()=>{try{const d=await V0.openBio(false,c.signal);if(lkAuto==me&&lkOn)enter(d);else if(lkOn)V0.lock()}catch{}finally{if(lkAuto==me)lkAuto=null}})()};
+const stopBio=()=>{const a=lkAuto;lkAuto=null;if(!a)return;a.stop();return Promise.race([a.done,new Promise(r=>setTimeout(r,400))])};
 const waitMsg=u=>{const s=Math.max(1,Math.ceil((u-Date.now())/1000));return`Too many wrong PINs. Try again in ${s>90?Math.ceil(s/60)+' minutes':s+(s==1?' second':' seconds')}.`};
 const holdOff=u=>{lkMsg=waitMsg(u);lkDraw();clearTimeout(lkT);lkT=setTimeout(()=>{if(!lkOn||!['pin','cur'].includes(lkMode))return;if(Date.now()<u)holdOff(u);else{lkMsg='';lkDraw()}},1000)};
 const BAD={cancel:'It was closed or didn’t recognise you. Try again, or use your PIN.',again:'Nearly there. Tap once more to finish.',noprf:`This phone can’t protect your records with ${BIO}. Your PIN will do it.`,fail:'That didn’t work. Try again, or use your PIN.'};
@@ -340,7 +344,7 @@ lkMsg='Checking…';lkDraw();if(lkMode=='cur'){await V0.checkPin(p);return lkSho
 const busy=async f=>{if(lkBusy)return;lkBusy=1;try{await f()}catch(e){wrong(e)}finally{lkBusy=0}};
 const bioOn=async()=>{try{await V0.addBio();bio.on=true;return''}catch(e){if(e.code=='noprf')bio.can=false;return BAD[e.code]||BAD.fail}};
 const bioSet=async v=>{if(!v){await V0.dropBio();bio.on=false;draw(1);return say(`${BIO[0].toUpperCase()+BIO.slice(1)} is off. Use your PIN.`)}lkBusy=1;const m=await bioOn();lkBusy=0;draw(1);say(m||`${BIO[0].toUpperCase()+BIO.slice(1)} is on.`)};
-Object.assign(act,{guard,lkm(v){if(!lkBusy)lkShow(v)},bio(){busy(async()=>{const d=await V0.openBio();enter(d)})},
+Object.assign(act,{guard,lkm(v){if(!lkBusy){stopBio();lkShow(v)}},bio(){busy(async()=>{await stopBio();const d=await V0.openBio();enter(d)})},
 key(v){if(lkBusy||pin.length>=PIN_LEN)return;pin=v=='x'?pin.slice(0,-1):pin+v;lkMsg=v=='x'?lkMsg:'';lkDraw(`[data-v="${v}"]`);if(pin.length==PIN_LEN){const p=pin;busy(()=>typed(p))}},
 curbio(){busy(async()=>{await V0.openBio(true);lkShow('new')})},lkback(){if(!lkBusy)lkHide()},
 newpin(){lkBack=1;lkDone=async p=>{await V0.setPin(p);lkHide();say('Your PIN is changed.')};lkShow('cur')},
@@ -436,7 +440,7 @@ st(4,G.peer,`Connect ${p}’s file`,G.peer?`<p class="mut">Connected. ${p}’s t
 act.gin=()=>sync(1);
 
 /* leaving the app: save, cover the screen, and lock when it has been away long enough */
-document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();if(W&&!lkOn){store();if(!V0busy()){if(W.lk==0)guard();else $('lock').className='on cov'}}}else{if(lkOn||!W)return;if(awayAt&&Date.now()-awayAt>=(gwin?Math.max(W.lk??1,5):W.lk??1)*60000)guard();else{$('lock').className='';wake()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();if(W&&!lkOn){store();if(!V0busy()){if(W.lk==0)guard();else $('lock').className='on cov'}}}else{if(lkOn){if(Date.now()-awayAt>=2000)autoBio();return}if(!W)return;if(awayAt&&Date.now()-awayAt>=(gwin?Math.max(W.lk??1,5):W.lk??1)*60000)guard().then(autoBio);else{$('lock').className='';wake()}}});
 addEventListener('pagehide',()=>{store()});
 /* the phone's own Face ID sheet can hide the page for a moment; that is not leaving */
 const V0busy=()=>lkBusy||gwin;
@@ -469,7 +473,7 @@ const hello=()=>{$('nav').hidden=true;$('view').innerHTML=`<header><div class="t
 $('hello').onsubmit=e=>{e.preventDefault();const g=i=>$(i).value.replace(/[<>&"]/g,'').trim(),n=[g('h-me'),g('h-sp')],c=[g('h-cm'),g('h-cs')].map(x=>x=='both'?'':x);if(!n[0]||!n[1])return $('h-err').textContent='Type both names.';if(n[0].toLowerCase()==n[1].toLowerCase())return $('h-err').textContent='Use two different names, so you can tell the tabs apart.';
 lkBack=1;lkDone=async p=>{const w=fresh(n,c);await V0.create(p,{W:w});lkBack=null;W=w;G={dev:newDev()};P=w.names;useSetup();point();$('nav').hidden=false;if(bio.can)lkShow('offer');else{lkHide();draw()}};lkShow('new')}};
 const boot=async()=>{if(/[#&]c=/.test(location.hash)){given=D.parseSetup(location.hash);history.replaceState(null,'',location.pathname)}let st;try{st=await V0.status()}catch{$('view').innerHTML='<section><h2>Tarayya can’t open here</h2><p>This browser isn’t letting it store anything. Turn off private browsing, then open it again.</p></section>';return}
-bio.can=await V0.bioReady();bio.on=!!st?.bio;if(!st)return hello();lkShow(bio.on?'bio':'pin');if(st.until>Date.now())holdOff(st.until)};
+bio.can=await V0.bioReady();bio.on=!!st?.bio;if(!st)return hello();lkShow(bio.on?'bio':'pin');if(st.until>Date.now())holdOff(st.until);autoBio()};
 boot();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
