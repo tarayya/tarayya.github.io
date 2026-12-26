@@ -4,6 +4,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+html{touch-action:manipulation}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:12px}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
