@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tarayya unlock test</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Unlock test"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#15173a,#f1f1fb);--mut:light-dark(#5b5e7e,#b0b3d3);--line:light-dark(#dfe0ec,#33365c);--link:light-dark(#27318f,#b4bcff)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:18px 18px 60px;background:light-dark(#fff,#12132a);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 4px}p{margin:4px 0 10px;color:var(--mut)}
+button,input{font:inherit;min-height:48px;border-radius:8px;width:100%;padding:0 14px}input{border:1px solid light-dark(#a9acc6,#5a5d88);background:none;color:inherit;font-size:16px;margin:4px 0 10px}
+button{border:0;background:#27318f;color:#fff;font-weight:600;cursor:pointer;margin-bottom:8px}button.s{background:none;border:1px solid var(--link);color:var(--link)}button:disabled{opacity:.45}
+label{font-size:14px;font-weight:500}ul{list-style:none;margin:0;padding:0}li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:14px}
+#msg{position:sticky;top:8px;background:light-dark(#f0f0f8,#1f2144);border-radius:12px;padding:12px 14px;color:var(--ink);z-index:1}[hidden]{display:none!important}
+</style></head><body>
+<h1>Unlock test</h1><p>Pretend data only. Choose a PIN you don’t use anywhere else.</p><p id="msg" role="status">Starting…</p>
+<section id="s-new"><h2>1. Choose a test PIN</h2><label for="np">Six digits</label><input id="np" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button id="make">Save the PIN</button></section>
+<section id="s-open"><h2>2. Turn on <span class="bio"></span> unlock</h2><button id="on">Turn it on</button><h2>3. Lock it</h2><p id="secret"></p><button id="lock">Lock</button></section>
+<section id="s-shut"><h2>4. Unlock both ways</h2><button id="ubio">Unlock with <span class="bio"></span></button><label for="up">Or your test PIN</label><input id="up" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><button id="upin" class="s">Unlock with the PIN</button></section>
+<section id="s-more"><h2>5. Restart your phone</h2><p>Then open this page from the same place and do step 4 again, both ways.</p>
+<h2>Test report</h2><p>It has no PIN or personal details.</p><button id="copy" class="s">Copy the report</button><ul id="log"></ul><button id="erase" class="s">Erase this test</button></section>
+<script type="module" src="test.js"></script></body></html>
