@@ -168,7 +168,7 @@ set(){return`<header>${crown()}<h1 style="margin-top:14px">${esc(P[W.me])}’s s
 <section><h2>App lock</h2><p class="mut">Your records are encrypted on this phone. Unlocking opens them. The app always starts locked.</p>${bio.can||bio.on?`<label class="tog" for="s-bio"><input type="checkbox" id="s-bio" ${bio.on?'checked':''}><span><b>Unlock with ${BIO}</b><small>Your PIN always works too.</small></span></label>${bio.on?`<p class="mut" style="font-size:13px">Starting by itself, last time: ${esc(autoNote())}</p>`:''}`:`<p class="note">${BIO[0].toUpperCase()+BIO.slice(1)} isn’t available here, so the PIN protects your records.</p>`}<label for="s-lk">Lock again after I leave the app</label><select id="s-lk">${opt([[0,'Straight away'],[1,'After 1 minute'],[5,'After 5 minutes']],W.lk??1)}</select><div class="two"><button class="sec wide" data-a="newpin">Change PIN</button><button class="sec wide" data-a="guard">Lock now</button></div></section>
 <section><h2>Google Drive</h2><p class="mut">${G.file?`Your records are copied to your own Drive.${W.link?` ${esc(P[1-W.me])}’s phone is connected.`:` ${esc(P[1-W.me])}’s phone isn’t connected yet.`}`:'Not connected. Connect it to keep a copy in your own Drive and see each other’s tabs.'}</p><button class="sec wide" data-a="to" data-v="4">${G.file?'Drive and phones':'Connect Google Drive'}</button></section>
 <section><h2>Export</h2><p class="mut">A spreadsheet file of every entry. It isn’t encrypted, so keep it somewhere private.</p><button class="sec wide" data-a="csv">Export entries</button></section>
-<section><h2>About Tarayya</h2><p class="mut">Tarayya is Hausa for partnership or union. ${G.file?`Your records are on this phone and in your own Google Drive. ${esc(P[1-W.me])} can see your tab, but can’t change it without asking you.`:'Your records are only on this phone. If you lose it or remove the app, they go with it.'} This is an early version, so use pretend figures only.</p><button class="sec wide hot" data-a="erase">Erase everything on this phone</button></section>`}
+<section><h2>About Tarayya</h2><p class="mut">Tarayya is Hausa for partnership or union. ${G.file?`Your records are on this phone and in your own Google Drive. ${esc(P[1-W.me])} can see your tab, but can’t change it without asking you.`:'Your records are only on this phone. If you lose it or remove the app, they go with it.'} This is an early version, so use pretend figures only.</p><p class="mut">Version ${VER}</p><button class="sec wide" data-a="look">Check for a new version</button><button class="sec wide hot" data-a="erase">Erase everything on this phone</button></section>`}
 };
 const exN=c=>c=='USD'?'Changed to or from naira':'Changed to or from dollars';
 const match=a=>Math.abs(num(S.real[S.m+a.id])-bal(a,S.m))<.01;
@@ -459,9 +459,16 @@ st(1,G.cfg,'Setup values',G.cfg?`<p class="mut">Saved, encrypted on this phone.<
 st(4,G.peer,`Connect ${p}’s file`,G.peer?`<p class="mut">Connected. ${p}’s tab and the Combined tab are in the menu, top right.</p>`:`<p class="mut">${p} must finish step 3 on their phone first.</p><button class="pri wide" data-a="gpick">Choose ${p}’s file</button>`):'')};
 act.gin=()=>sync(1);
 
+const VER=7,SW=navigator.serviceWorker;let reg=null,newV=0,looked=0;
+const look=async()=>{if(!reg||!navigator.onLine||Date.now()-looked<20000)return;looked=Date.now();try{await reg.update()}catch{}};
+/* on the lock screen with nothing typed, a restart costs nothing */
+const swap=()=>{if(!newV||bad||syncing||!lkOn||!['bio','pin'].includes(lkMode)||pin||V0busy()||lkAuto)return false;location.reload();return true};
+Object.assign(act,{
+async update(){if(syncing)return say('Syncing. Try again in a moment.');await store();if(bad)return trouble();location.reload()},
+async look(){if(newV)return act.update();if(!navigator.onLine)return say('You’re offline. Try again with internet.');if(!reg)return say('Couldn’t check. Close the app fully and open it again.');say('Checking…');try{await reg.update()}catch{return say('Couldn’t check. Try again in a moment.')}if(!newV)say(reg.installing||reg.waiting?'Getting the new version. An Update button will show here.':'You have the newest version.')}});
 /* leaving the app: save, cover the screen, and lock when it has been away long enough */
 $('lock').addEventListener('click',e=>{if(lkOn&&lkMode=='bio'&&!e.target.closest('button'))act.bio()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();if(W&&!lkOn){store();if(!V0busy()){if(W.lk==0)guard();else $('lock').className='on cov'}}}else{if(lkOn){if(Date.now()-awayAt>=2000)autoBio();return}if(!W)return;if(awayAt&&Date.now()-awayAt>=(gwin?Math.max(W.lk??1,5):W.lk??1)*60000)guard().then(autoBio);else{$('lock').className='';wake()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){awayAt=Date.now();if(W&&!lkOn){store();if(!V0busy()){if(W.lk==0)guard();else $('lock').className='on cov'}}}else{look();if(lkOn){if(Date.now()-awayAt>=2000&&!swap())autoBio();return}if(!W)return;if(awayAt&&Date.now()-awayAt>=(gwin?Math.max(W.lk??1,5):W.lk??1)*60000)guard().then(()=>swap()||autoBio());else{$('lock').className='';wake()}}});
 addEventListener('pagehide',()=>{store()});
 /* the phone's own Face ID sheet can hide the page for a moment; that is not leaving */
 const V0busy=()=>lkBusy||gwin;
@@ -498,5 +505,6 @@ lkBack=1;lkDone=async p=>{const w=fresh(n,c);await V0.create(p,{W:w});lkBack=nul
 const boot=async()=>{if(/[#&]c=/.test(location.hash)){given=D.parseSetup(location.hash);history.replaceState(null,'',location.pathname)}let st;try{st=await V0.status()}catch{$('view').innerHTML='<section><h2>Tarayya can’t open here</h2><p>This browser isn’t letting it store anything. Turn off private browsing, then open it again.</p></section>';return}
 bio.can=await V0.bioReady();bio.on=!!st?.bio;if(!st)return hello();lkShow(bio.on?'bio':'pin');if(st.until>Date.now())holdOff(st.until);autoBio()};
 boot();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* new versions: look when the app opens and each time it comes back, then offer to restart into it. It never restarts by itself while someone is using it. */
+if(SW){let had=!!SW.controller;SW.addEventListener('controllerchange',()=>{if(had){newV=1;$('upd').hidden=false}had=true});SW.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;look()}).catch(()=>{});setInterval(()=>{if(!document.hidden)look()},1800000)}
 
