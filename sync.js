@@ -69,7 +69,7 @@ export const tidy = raw => {
   for (const k of ['T', 'B', 'A', 'C', 'Z', 'G', 'people', 'nos']) need(Array.isArray(t[k]));
   for (const k of ['closed', 'none', 'real']) t[k] ??= {};
   for (const k of ['bin', 'asks']) need(Array.isArray(t[k] ??= []));
-  t.said ??= {}; t.last ??= {};
+  t.said ??= {}; t.last ??= {}; t.gk ??= {}; need(Object.values(t.gk).every(n));
   need(t.only == null || cur(t.only)); need(t.B.length > 0 && t.B.length < 600 && n(t.n));
   t.C.forEach(c => need(id(c.id) && text(c.n)));
   const cats = new Set(t.C.map(c => c.id)), acs = new Set(t.A.map(a => a.id)), pots = new Set(t.Z.map(z => z.id)), ac = x => !x || x == '__debt' || acs.has(x);
