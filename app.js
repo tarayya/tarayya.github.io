@@ -465,7 +465,7 @@ return`<header>${crown()}<h1 style="margin-top:14px">Drive and phones</h1><p>Eac
 st(4,G.peer,`Connect ${p}’s file`,G.peer?`<p class="mut">Connected. ${p}’s tab and the Combined tab are in the menu, top right.</p>`:`<p class="mut">${p} must finish step 3 on their phone first.</p><button class="pri wide" data-a="gpick">Choose ${p}’s file</button>`):'')};
 act.gin=()=>sync(1);
 
-const VER=8,SW=navigator.serviceWorker;let reg=null,newV=0,looked=0;
+const VER=9,SW=navigator.serviceWorker;let reg=null,newV=0,looked=0;
 const look=async()=>{if(!reg||!navigator.onLine||Date.now()-looked<20000)return;looked=Date.now();try{await reg.update()}catch{}};
 /* on the lock screen with nothing typed, a restart costs nothing */
 const swap=()=>{if(!newV||bad||syncing||!lkOn||!['bio','pin'].includes(lkMode)||pin||V0busy()||lkAuto)return false;location.reload();return true};
