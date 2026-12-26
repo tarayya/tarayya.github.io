@@ -14,11 +14,11 @@ export const warm = () => script('https://accounts.google.com/gsi/client');
 export const live = () => !!token && Date.now() < until;
 export const forget = () => { token = ''; until = 0 };
 /* must run straight from a tap, because it opens Google's window */
-export const signIn = async cfg => {
+export const signIn = async (cfg, other) => {
   if (live()) return;
   await warm();
   await new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
-    client_id: cfg.c, scope: SCOPE, prompt: '',
+    client_id: cfg.c, scope: SCOPE, prompt: other ? 'select_account' : '',
     callback: r => {
       if (r.error) return no(fail(r.error == 'access_denied' ? 'denied' : 'google', { why: r.error }));
       if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return no(fail('denied'));
@@ -36,7 +36,7 @@ const call = async (path, o = {}) => {
 };
 const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const at = id => 'drive/v3/files/' + encodeURIComponent(id);
-export const list = async () => (await (await call('drive/v3/files?' + new URLSearchParams({ q: `name='${FILE}' and trashed=false`, fields: 'files(id,ownedByMe)', orderBy: 'createdTime' }))).json()).files;
+export const list = async () => (await (await call('drive/v3/files?' + new URLSearchParams({ q: `name='${FILE}' and trashed=false`, fields: 'files(id,ownedByMe,shared)', orderBy: 'createdTime' }))).json()).files;
 export const read = async id => { const t = await (await call(at(id) + '?alt=media')).text(); if (!t.trim()) return null; try { return tidy(JSON.parse(t)) } catch (e) { throw e.code ? e : fail('badfile') } };
 export const make = async () => (await (await call('drive/v3/files?fields=id', { method: 'POST', ...json({ name: FILE, mimeType: 'application/json' }) })).json()).id;
 export const write = (id, doc) => call(`upload/${at(id)}?uploadType=media`, { method: 'PATCH', ...json(doc) });

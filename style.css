@@ -124,3 +124,5 @@ nav .plus{background:none;color:var(--ink);font-weight:500}nav .plus svg{width:3
 #lock .dots{margin:4px 0 8px}#lock [hidden]{display:none}.syn b{color:#fff}
 button.syn{min-height:36px;color:#fff}.syn b{white-space:nowrap}
 .io{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.io th,.io td{padding:11px 0 11px 8px;text-align:right;font-weight:400;border-bottom:1px solid var(--line)}.io th:first-child{text-align:left;padding-left:0}.io thead th{color:var(--mut);font-size:14px}.io td:last-child{font-weight:600}
+
+.how{padding-left:22px;margin:0}.how li{padding:7px 0 7px 4px;line-height:1.5}.how li::marker{font-weight:600;color:var(--link)}

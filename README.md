@@ -15,9 +15,10 @@ A private money records app for two people. This is an early version, for preten
 | `app.js` | Screens, figures, app lock and export |
 | `vault.js` | Encryption and storage |
 | `sync.js` | Google sign-in, Drive files, and checks on every file read |
-| `sw.js` | Offline copy of the app. Raise the number in `CACHE` with every release |
+| `setup.txt` | The app's Google setup link: client ID, browser API key and project number. These are public by design; the key only works on this site. A client secret never goes here |
+| `sw.js` | Offline copy of the app. Raise the number in `CACHE`, and `VER` in `app.js`, with every release |
 | `unlock-test/` | A separate test of Face ID, fingerprint and PIN with pretend data |
 
 There is no build step. To run it: `python3 -m http.server 8822`, then open `http://localhost:8822`.
 
-Never put real names, figures or keys in this repository.
+Never put real names, figures or any other key in this repository.
