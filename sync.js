@@ -3,7 +3,7 @@
 export const FILE = 'tarayya-records.json';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file', API = 'https://www.googleapis.com/';
 const fail = (code, more) => Object.assign(Error(code), { code }, more);
-let token = '', until = 0;
+let token = '', until = 0, user = null;
 const loads = {};
 const script = src => loads[src] ??= new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = src; s.onload = ok;
@@ -12,17 +12,17 @@ const script = src => loads[src] ??= new Promise((ok, no) => {
 });
 export const warm = () => script('https://accounts.google.com/gsi/client');
 export const live = () => !!token && Date.now() < until;
-export const forget = () => { token = ''; until = 0 };
+export const forget = () => { token = ''; until = 0; user = null };
 /* must run straight from a tap, because it opens Google's window */
-export const signIn = async (cfg, other) => {
+export const signIn = async (cfg, other, mail) => {
   if (live()) return;
   await warm();
   await new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
-    client_id: cfg.c, scope: SCOPE, prompt: other ? 'select_account' : '',
+    client_id: cfg.c, scope: SCOPE, prompt: other ? 'select_account' : '', ...(mail && !other ? { login_hint: mail } : {}),
     callback: r => {
       if (r.error) return no(fail(r.error == 'access_denied' ? 'denied' : 'google', { why: r.error }));
       if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return no(fail('denied'));
-      token = r.access_token; until = Date.now() + (r.expires_in - 60) * 1000; ok();
+      user = null; token = r.access_token; until = Date.now() + (r.expires_in - 60) * 1000; ok();
     },
     error_callback: e => no(fail(e.type == 'popup_failed_to_open' ? 'blocked' : e.type == 'popup_closed' ? 'closed' : 'google', { why: e.type }))
   }).requestAccessToken());
@@ -36,6 +36,8 @@ const call = async (path, o = {}) => {
 };
 const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const at = id => 'drive/v3/files/' + encodeURIComponent(id);
+/* which Google account this pass belongs to */
+export const who = async () => { if (!user) { const u = (await (await call('drive/v3/about?fields=user(permissionId,emailAddress)')).json()).user; user = { id: u.permissionId, mail: u.emailAddress || '' } } return user };
 export const list = async () => (await (await call('drive/v3/files?' + new URLSearchParams({ q: `name='${FILE}' and trashed=false`, fields: 'files(id,ownedByMe,shared)', orderBy: 'createdTime' }))).json()).files;
 export const read = async id => { const t = await (await call(at(id) + '?alt=media')).text(); if (!t.trim()) return null; try { return tidy(JSON.parse(t)) } catch (e) { throw e.code ? e : fail('badfile') } };
 export const make = async () => (await (await call('drive/v3/files?fields=id', { method: 'POST', ...json({ name: FILE, mimeType: 'application/json' }) })).json()).id;
