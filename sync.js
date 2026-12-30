@@ -18,7 +18,7 @@ export const signIn = async (cfg, other, mail) => {
   if (live()) return;
   await warm();
   await new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
-    client_id: cfg.c, scope: SCOPE, prompt: other ? 'select_account' : '', ...(mail && !other ? { login_hint: mail } : {}),
+    client_id: cfg.c, scope: SCOPE, prompt: other ? 'select_account' : '', ...(/@/.test(mail || '') && !other ? { login_hint: mail } : {}),
     callback: r => {
       if (r.error) return no(fail(r.error == 'access_denied' ? 'denied' : 'google', { why: r.error }));
       if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return no(fail('denied'));
@@ -37,7 +37,7 @@ const call = async (path, o = {}) => {
 const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const at = id => 'drive/v3/files/' + encodeURIComponent(id);
 /* which Google account this pass belongs to */
-export const who = async () => { if (!user) { const u = (await (await call('drive/v3/about?fields=user(permissionId,emailAddress)')).json()).user; user = { id: u.permissionId, mail: u.emailAddress || '' } } return user };
+export const who = async () => { if (!user) { const u = (await (await call('drive/v3/about?fields=user(permissionId,emailAddress,displayName)')).json()).user; user = { id: u.permissionId, mail: u.emailAddress || u.displayName || 'an account Google didn’t name' } } return user };
 export const list = async () => (await (await call('drive/v3/files?' + new URLSearchParams({ q: `name='${FILE}' and trashed=false`, fields: 'files(id,ownedByMe,shared)', orderBy: 'createdTime' }))).json()).files;
 export const read = async id => { const t = await (await call(at(id) + '?alt=media')).text(); if (!t.trim()) return null; try { return tidy(JSON.parse(t)) } catch (e) { throw e.code ? e : fail('badfile') } };
 export const make = async () => (await (await call('drive/v3/files?fields=id', { method: 'POST', ...json({ name: FILE, mimeType: 'application/json' }) })).json()).id;
