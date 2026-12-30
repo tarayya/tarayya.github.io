@@ -2,7 +2,7 @@
 
 *Your money, in partnership.* Tarayya is Hausa for partnership or union.
 
-A private money records app for two people. This is an early version, for pretend figures only.
+A private money records app for two people. This is an early version.
 
 - **Records stay on the phone.** They are encrypted, and open with a PIN, Face ID or a fingerprint.
 - **No server.** Each phone keeps a copy in its owner's own Google Drive and can only read the partner's. The Drive copy is protected by the Google account, not by the app's PIN.

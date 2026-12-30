@@ -41,11 +41,16 @@ export const read = async id => { const t = await (await call(at(id) + '?alt=med
 export const make = async () => (await (await call('drive/v3/files?fields=id', { method: 'POST', ...json({ name: FILE, mimeType: 'application/json' }) })).json()).id;
 export const write = (id, doc) => call(`upload/${at(id)}?uploadType=media`, { method: 'PATCH', ...json(doc) });
 export const share = (id, mail) => call(at(id) + '/permissions?sendNotificationEmail=false', { method: 'POST', ...json({ type: 'user', role: 'reader', emailAddress: mail }) });
-export const pick = async cfg => {
+/* a partner's file link, or a whole message with the link in it */
+export const fileLink = id => `https://drive.google.com/file/d/${id}/view`;
+export const fileId = s => { s = String(s).trim(); return (s.match(/\/d\/([\w-]{10,})/) || s.match(/[?&]id=([\w-]{10,})/) || s.match(/^([\w-]{20,})$/) || [])[1] || '' };
+/* with an id, Google shows exactly that file; without one it searches the files shared with this person */
+export const pick = async (cfg, id) => {
   await script('https://apis.google.com/js/api.js');
   await new Promise((ok, no) => gapi.load('picker', { callback: ok, onerror: () => no(fail('offline')) }));
   return new Promise(ok => {
-    const g = google.picker, v = new g.DocsView(g.ViewId.DOCS).setOwnedByMe(false).setQuery(FILE).setMode(g.DocsViewMode.LIST);
+    const g = google.picker, v = new g.DocsView(g.ViewId.DOCS).setMode(g.DocsViewMode.LIST);
+    id ? v.setFileIds(id) : v.setOwnedByMe(false).setQuery(FILE);
     new g.PickerBuilder().setAppId(cfg.p).setDeveloperKey(cfg.k).setOAuthToken(token).addView(v).setTitle('Choose your partner’s file')
       .setCallback(d => { if (d.action == g.Action.PICKED) ok(d.docs[0].id); if (d.action == g.Action.CANCEL) ok('') }).build().setVisible(true);
   });
