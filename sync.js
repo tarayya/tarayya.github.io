@@ -70,7 +70,7 @@ const need = c => { if (!c) throw fail('badfile') };
 const id = x => /^[\w@-]{1,60}$/.test(String(x)), n = Number.isFinite, day = d => /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d), cur = c => c == 'USD' || c == 'NGN', text = x => x == null || typeof x == 'string';
 export const tidy = raw => {
   need(raw?.app == 'tarayya' && raw.tab);
-  if (raw.v > 1) throw fail('newer');
+  if (raw.v > 2) throw fail('newer');
   const d = scrub(raw), t = d.tab;
   need(n(d.rev) && typeof d.dev == 'string' && typeof d.name == 'string');
   for (const k of ['T', 'B', 'A', 'C', 'Z', 'G', 'people', 'nos']) need(Array.isArray(t[k]));
@@ -83,11 +83,11 @@ export const tidy = raw => {
   t.A.forEach(a => need(id(a.id) && text(a.n) && cur(a.c) && cats.has(a.cat) && n(a.o)));
   t.Z.forEach(z => need(id(z.id) && text(z.n) && acs.has(z.at) && n(z.o)));
   t.B.forEach(b => { need(n(b.rate) && Array.isArray(b.L)); b.L.forEach(l => need(id(l.id) && KINDS.includes(l.k) && cur(l.c) && n(l.p) && typeof l.n == 'string')) });
-  const entry = e => need(id(e.id) && KINDS.includes(e.k) && cur(e.c) && n(e.amt) && day(e.d) && ac(e.ac) && ac(e.ac2) && (!e.pot || pots.has(e.pot)) && (e.rate == null || n(e.rate)) && (e.got == null || n(e.got)) && (e.split == null || Array.isArray(e.split) && e.split.every(p => acs.has(p.ac) && n(p.amt))) && text(e.to) && text(e.note) && text(e.due));
+  const entry = e => need(id(e.id) && KINDS.includes(e.k) && cur(e.c) && n(e.amt) && day(e.d) && ac(e.ac) && ac(e.ac2) && (!e.pot || pots.has(e.pot)) && (e.rate == null || n(e.rate)) && (e.got == null || n(e.got)) && (e.split == null || Array.isArray(e.split) && e.split.every(p => acs.has(p.ac) && n(p.amt))) && (e.inv == null || id(e.inv) && e.k == 'save') && (e.at == null || n(e.at)) && text(e.to) && text(e.note) && text(e.due));
   t.T.forEach(entry);
   t.asks.forEach(a => need(id(a.id) && id(a.t) && ['edit', 'del'].includes(a.w) && (a.w == 'del' || n(a.amt) && day(a.d) && text(a.note))));
   Object.values(t.closed).forEach(c => need(c.carry && Object.values(c.carry).every(n) && Array.isArray(c.real) && c.real.every(r => cur(r.c) && n(r.v))));
-  need(Array.isArray(d.R ??= [])); d.R.forEach(r => need(id(r.id) && cur(r.c) && n(r.m) && [0, 1, 2].includes(r.who) && Array.isArray(r.h) && r.h.length && r.h.every(h => n(h.v) && day(h.d))));
+  need(Array.isArray(d.R ??= [])); d.R.forEach(r => need(id(r.id) && cur(r.c) && n(r.m) && [0, 1, 2].includes(r.who) && Array.isArray(r.h) && r.h.length && text(r.br) && r.h.every(h => n(h.v) && day(h.d) && (h.at == null || n(h.at)))));
   if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.photo || '')) d.photo = '';
   d.name = d.name.slice(0, 24);
   return d;
