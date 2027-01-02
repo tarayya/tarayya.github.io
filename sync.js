@@ -59,7 +59,7 @@ export const pick = async (cfg, id) => {
 };
 
 /* Files from Drive are checked before the app uses them: right shape, real numbers and dates, and no text that could act as page code. */
-const KINDS = 'spend give income move save borrow repay lend back take pay send out in'.split(' ');
+const KINDS = 'spend give income move save borrow repay lend back take pay send out in debt'.split(' ');
 const scrub = v => {
   if (typeof v == 'string') return v.replace(/[<>"]/g, c => ({ '<': '‹', '>': '›', '"': '”' })[c]);
   if (Array.isArray(v)) return v.map(scrub);
@@ -70,7 +70,7 @@ const need = c => { if (!c) throw fail('badfile') };
 const id = x => /^[\w@-]{1,60}$/.test(String(x)), n = Number.isFinite, day = d => /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d), cur = c => c == 'USD' || c == 'NGN', text = x => x == null || typeof x == 'string';
 export const tidy = raw => {
   need(raw?.app == 'tarayya' && raw.tab);
-  if (raw.v > 2) throw fail('newer');
+  if (raw.v > 3) throw fail('newer');
   const d = scrub(raw), t = d.tab;
   need(n(d.rev) && typeof d.dev == 'string' && typeof d.name == 'string');
   for (const k of ['T', 'B', 'A', 'C', 'Z', 'G', 'people', 'nos']) need(Array.isArray(t[k]));
@@ -82,8 +82,9 @@ export const tidy = raw => {
   const cats = new Set(t.C.map(c => c.id)), acs = new Set(t.A.map(a => a.id)), pots = new Set(t.Z.map(z => z.id)), ac = x => !x || x == '__debt' || acs.has(x);
   t.A.forEach(a => need(id(a.id) && text(a.n) && cur(a.c) && cats.has(a.cat) && n(a.o)));
   t.Z.forEach(z => need(id(z.id) && text(z.n) && acs.has(z.at) && n(z.o)));
-  t.B.forEach(b => { need(n(b.rate) && Array.isArray(b.L)); b.L.forEach(l => need(id(l.id) && KINDS.includes(l.k) && cur(l.c) && n(l.p) && typeof l.n == 'string')) });
-  const entry = e => need(id(e.id) && KINDS.includes(e.k) && cur(e.c) && n(e.amt) && day(e.d) && ac(e.ac) && ac(e.ac2) && (!e.pot || pots.has(e.pot)) && (e.rate == null || n(e.rate)) && (e.got == null || n(e.got)) && (e.split == null || Array.isArray(e.split) && e.split.every(p => acs.has(p.ac) && n(p.amt))) && (e.inv == null || id(e.inv) && e.k == 'save') && (e.at == null || n(e.at)) && text(e.to) && text(e.note) && text(e.due));
+  t.B.forEach(b => { need(n(b.rate) && Array.isArray(b.L)); b.L.forEach(l => need(id(l.id) && KINDS.includes(l.k) && cur(l.c) && n(l.p) && typeof l.n == 'string' && text(l.db))) });
+  need(Array.isArray(t.O ??= []) && t.O.every(o => o && typeof o.n == 'string' && cur(o.c) && n(o.v)));
+  const entry = e => need(id(e.id) && KINDS.includes(e.k) && cur(e.c) && n(e.amt) && day(e.d) && ac(e.ac) && ac(e.ac2) && (!e.pot || pots.has(e.pot)) && (e.rate == null || n(e.rate)) && (e.got == null || n(e.got)) && (e.split == null || Array.isArray(e.split) && e.split.every(p => acs.has(p.ac) && n(p.amt))) && (e.inv == null || id(e.inv) && e.k == 'save') && (e.src == null || Array.isArray(e.src) && (e.k == 'pay' || e.k == 'repay') && e.src.every(s => s && n(s.a) && ac(s.ac) && (!s.z || pots.has(s.z) && acs.has(s.ac)) && (!s.l || id(s.l)))) && (e.at == null || n(e.at)) && text(e.to) && text(e.note) && text(e.due));
   t.T.forEach(entry);
   t.asks.forEach(a => need(id(a.id) && id(a.t) && ['edit', 'del'].includes(a.w) && (a.w == 'del' || n(a.amt) && day(a.d) && text(a.note))));
   Object.values(t.closed).forEach(c => need(c.carry && Object.values(c.carry).every(n) && Array.isArray(c.real) && c.real.every(r => cur(r.c) && n(r.v))));
